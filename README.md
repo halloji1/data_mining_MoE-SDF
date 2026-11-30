@@ -48,27 +48,79 @@ $$
 
 Combined with a kernel feature approximation of softmax attention, this structure allows the expert-dependent terms to be aggregated into fixed-size caches. The target is $O(K)$ preprocessing and $O(1)$ query complexity with respect to $K$, for fixed feature dimensions and frozen model parameters. This is an approximate, architecturally constrained variant rather than an exact acceleration of arbitrary expert MLPs.
 
+## Code Scaffold
+
+The current code is a minimal working pipeline for per-shape SDF fitting, demonstrated on a synthetic sphere with analytical SDF $f(x)=\|x\|_2-R$ and on single Thingi10K meshes stored as `.npz`. SDF convention: inside negative, surface zero, outside positive. Data are float32 CPU torch tensors: query points `[N, 3]`, SDF labels `[N, 1]`, matching the model output `[B, 1]`. Sampling uses seeded `torch.Generator` objects with an independent stream per split. Only the vanilla MLP baseline is implemented so far.
+
+```text
+models.py        model architectures (currently VanillaSDF); interface pred = model(x), x: [B, 3] -> pred: [B, 1]
+data.py          data preparation: prepare_sphere_data(config), prepare_mesh_data(npz_path, config); both return the same dict of float32 CPU tensors
+sampling.py      expert anchor sampling (currently random_sampling, returns indices)
+metrics.py       SDF MAE / RMSE, inference timing, Marching Cubes reconstruction
+pipeline.py      model-agnostic train -> evaluate -> save workflow (run_pipeline)
+experiments.py   experiment definitions; entry point
+tests/           lightweight CPU tests on the sphere
+data/, results/  datasets and generated outputs (git-ignored)
+```
+
+### Installation
+
+The code is developed in the conda environment `code` (Python 3.11, PyTorch 2.14):
+
+```bash
+conda activate code
+pip install -r requirements.txt
+```
+
+### Running
+
+```bash
+python -m pytest tests        # fast CPU tests
+python experiments.py                              # sphere example -> results/sphere_example/
+python experiments.py data/test_cases/100028.npz    # one Thingi10K mesh -> results/test_cases/100028_seed42/
+```
+
+Mesh runs never overwrite earlier results: a repeated run writes to `<mesh_id>_seed42_1`, `_2`, and so on.
+
+### Thingi10K NPZ samples
+
+Place samples under `data/test_cases/<file_id>.npz` (git-ignored). Each file holds `vertices` (float, `[V, 3]`) and `facets` (int, `[F, 3]`). `prepare_mesh_data` then:
+
+1. loads and validates the mesh. Meshes that are not watertight, have inconsistent winding, or have non-positive volume are rejected with a `ValueError` and are not repaired;
+2. normalizes it with $x \mapsto (x-c)/s$, where $c$ is the bounding-box center and $s$ is half the longest side, so the mesh fits $[-1,1]^3$. $c$ and $s$ are stored in `data["metadata"]`;
+3. samples area-weighted surface points with their triangle normals;
+4. draws train, val and test queries: 50% surface points plus $\mathcal{N}(0, 0.02^2 I)$ noise and 50% uniform in $[-1.2,1.2]^3$, each split from an independent seeded stream;
+5. computes exact signed distances with `trimesh.proximity.signed_distance`, negated because trimesh is positive inside.
+
+Of the five local samples, `100028` and `100075` pass validation. `100026`, `100027` and `100037` are rejected: they are not watertight and have inconsistent winding.
+
+The example writes `config.json`, `model.pt`, `training_history.csv`, `metrics.json`, `loss_curve.png` and `reconstructed_mesh.ply` to `results/sphere_example/` (overwritten on re-run).
+
+To add an experiment, copy `sphere_experiment()` in `experiments.py` and swap the config dictionary, the data function, or the model. `run_pipeline(model, data, config)` stays unchanged as long as the model follows the interface above and the data function returns the same dictionary keys.
+
+`device: "auto"` selects CUDA if available, otherwise CPU. Apple MPS is not selected automatically: in our checks (torch 2.15), MPS returned incorrect input gradients $\nabla_x f$ for MLPs with hidden width $\geq 32$, which would break the planned Eikonal and normal losses.
+
 ## To Do
 
 ### 1. Data Preparation
 
 - [ ] Download ShapeNetCore and Thingi10K.
 - [ ] Load, normalize, and inspect meshes; filter or repair meshes with unreliable inside/outside labels.
-- [ ] Sample surface points and corresponding oriented normals.
-- [ ] Generate signed-distance supervision using near-surface and uniform spatial queries.
+- [ ] Sample surface points and corresponding oriented normals. (Done for single NPZ meshes.)
+- [ ] Generate signed-distance supervision using near-surface and uniform spatial queries. (Done for single NPZ meshes.)
 - [ ] Define reproducible training and evaluation splits for per-shape fitting.
 
 ### 2. Model Implementation
 
-- [ ] Implement a vanilla MLP-based SDF baseline.
+- [x] Implement a vanilla MLP-based SDF baseline.
 - [ ] Implement MoE-SDF with first-order geometric approximations and softmax attention.
 - [ ] Implement context-conditioned shared expert MLPs.
 - [ ] Implement learnable distance-modulated attention.
-- [ ] Implement SDF reconstruction loss and optional Eikonal/normal consistency regularization.
+- [ ] Implement SDF reconstruction loss and optional Eikonal/normal consistency regularization. (L1 SDF loss done; Eikonal/normal terms pending.)
 
 ### 3. Expert Sampling
 
-- [ ] Implement uniform random sampling as the baseline.
+- [x] Implement uniform random sampling as the baseline.
 - [ ] Implement Farthest Point Sampling (FPS).
 - [ ] Implement curvature-aware FPS or K-means representative sampling.
 - [ ] Compare sampling methods under the same expert budget $K$.
@@ -129,4 +181,4 @@ Inspect mesh quality before computing signed distances. Open or non-manifold mes
 
 ## Project Status
 
-Planned implementation in PyTorch. The architecture, sampling strategies, losses, and evaluation metrics above are proposed implementation choices; no benchmark results are claimed yet.
+A minimal PyTorch scaffold (vanilla MLP on a synthetic sphere and single Thingi10K NPZ meshes) is implemented; MoE-SDF, advanced sampling, linear attention and real-mesh data are not yet implemented. The architecture, sampling strategies, losses, and evaluation metrics above are proposed implementation choices; no benchmark results are claimed yet.

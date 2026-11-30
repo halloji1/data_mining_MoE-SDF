@@ -1,0 +1,9 @@
+torch>=2.0
+numpy
+pandas
+matplotlib
+scikit-image
+trimesh
+rtree          # spatial index used by trimesh.proximity.signed_distance
+scipy
+pytest
