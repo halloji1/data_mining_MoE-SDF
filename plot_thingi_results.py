@@ -16,7 +16,6 @@ from data import load_mesh, normalize_mesh
 # Look at the two circular openings on 100028's positive-y side and at the
 # concentric gears and bore on 100077's positive-x side.
 VIEWS = {"100028": (-0.40, 1.0, 0.55), "100077": (1.0, 0.50, 0.45)}
-METHODS = ("vanilla", "moe", "compact")
 
 
 def unit(vector):
@@ -57,16 +56,25 @@ def render_mesh(mesh, camera, center, span, width, height):
     return image
 
 
-def plot(root, output):
-    rows = json.loads((root / "frozen_runs.json").read_text())
-    runs = {(r["mesh_id"], r["model"]): root / r["directory"] for r in rows if r["init_seed"] == 42}
+def plot(root, output, ablation=False):
+    if ablation:
+        methods = ("full", "no-plane", "no-distance")
+        titles = ("Reference mesh", "Full MoE", "Without tangent plane", "Without distance penalty")
+        runs = {(mesh, variant): root / f"{mesh}-42-{variant}"
+                for mesh in VIEWS for variant in methods}
+    else:
+        methods = ("vanilla", "moe", "compact")
+        titles = ("Reference mesh", "Vanilla MLP", "Original MoE", "Compact MoE")
+        rows = json.loads((root / "frozen_runs.json").read_text())
+        runs = {(r["mesh_id"], r["model"]): root / r["directory"]
+                for r in rows if r["init_seed"] == 42}
     fig, axes = plt.subplots(2, 4, figsize=(11.6, 4.6), gridspec_kw={"height_ratios": [0.65, 1.45]})
     fig.subplots_adjust(left=0.085, right=0.99, top=0.86, bottom=0.09, hspace=0.08, wspace=0.10)
-    for ax, title in zip(axes[0], ("Reference mesh", "Vanilla MLP", "Original MoE", "Compact MoE")):
+    for ax, title in zip(axes[0], titles):
         ax.set_title(title, fontsize=12, pad=6)
     for index, (mesh_id, view) in enumerate(VIEWS.items()):
         reference, _, _ = normalize_mesh(load_mesh(f"data/test_cases/{mesh_id}.npz"))
-        meshes = [reference] + [trimesh.load_mesh(runs[mesh_id, m] / "reconstructed_mesh.ply") for m in METHODS]
+        meshes = [reference] + [trimesh.load_mesh(runs[mesh_id, m] / "reconstructed_mesh.ply") for m in methods]
         forward = unit(np.array(view))
         right = unit(np.cross([0, 0, 1], forward))
         camera = np.column_stack([right, np.cross(forward, right), forward])
@@ -88,7 +96,10 @@ def plot(root, output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path("results/optimized_thingi"))
-    parser.add_argument("--output", type=Path, default=Path("reports/figures/thingi_shapes.png"))
+    parser.add_argument("--ablation", action="store_true", help="plot both geometry ablations")
+    parser.add_argument("--root", type=Path, help="directory containing the fitted models")
+    parser.add_argument("--output", type=Path, help="figure destination")
     args = parser.parse_args()
-    plot(args.root, args.output)
+    root = args.root or Path("results/geometry_ablation" if args.ablation else "results/optimized_thingi")
+    output = args.output or Path("reports/figures") / ("geometry_ablation.png" if args.ablation else "thingi_shapes.png")
+    plot(root, output, args.ablation)

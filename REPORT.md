@@ -1,11 +1,11 @@
 # Final Project Report: Geometry-Aware MoE-SDF
 
 **Course:** Data Mining — Fall 2026
-**Experiment dates:** November 30–December 1, 2026
+**Experiment dates:** November 30–December 3, 2026
 
 ## Abstract
 
-We fit signed-distance fields to individual 3D meshes using a global MLP and geometry-aware mixtures of experts. A compact variant blends local tangent-plane features and runs one shared MLP per query. On the independently selected gripper gear (`100077`), it achieved test MAE 0.00779 and occupancy IoU 0.848, compared with 0.00888 and 0.790 for Vanilla and 0.00963 and 0.779 for the full MoE under the same training protocol. Across four mesh/seed comparisons it reduced single-thread query latency by 16–17× relative to the full MoE. On the battery door mounts (`100028`), the compact model improved surface reconstruction at both seeds. The ranking by distance MAE changed with the seed. A separate sphere study compares four anchor samplers and exact versus approximate attention. At 2,048 experts and 256 features, a cached 128-point linear-attention query took 0.49 ms compared with 7.07 ms for exact attention.
+We fit signed-distance fields to individual 3D meshes using a global MLP and geometry-aware mixtures of experts. A compact variant blends local tangent-plane features and runs one shared MLP per query. On the independently selected gripper gear (`100077`), it achieved test MAE 0.00779 and occupancy IoU 0.848, compared with 0.00888 and 0.790 for Vanilla and 0.00963 and 0.779 for the full MoE under the same training protocol. Across four mesh/seed comparisons it reduced single-thread query latency by 16–17× relative to the full MoE. On the battery door mounts (`100028`), the compact model improved surface reconstruction at both seeds. The ranking by distance MAE changed with the seed. Removing the explicit tangent-plane term from the full MoE lowered test MAE in all three paired comparisons, while its effect on occupancy IoU depended on the mesh. A separate sphere study compares four anchor samplers and exact versus approximate attention. At 2,048 experts and 256 features, a cached 128-point linear-attention query took 0.49 ms compared with 7.07 ms for exact attention.
 
 ## Method
 
@@ -112,6 +112,34 @@ On the same fresh test points at seed 42, the earlier fixed-learning-rate full M
 
 *Figure credits.* The top row uses the battery door mounts by northshore (CC BY-SA). The bottom row uses the gripper gear by bentommye (CC BY). The figure shows normalized reference geometry and reconstructed surfaces under matching views. [Battery door mounts, design 33732](https://www.thingiverse.com/thing:33732) · [Gripper gear, design 34829](https://www.thingiverse.com/thing:34829) · [Thingi10K author and license records](https://huggingface.co/datasets/Thingi10K/Thingi10K/blob/2d5d3b2f3cd3711028ad75b12788c13b25559ec6/metadata/contextual_data.csv)
 
+## Geometry ablations on real meshes
+
+We tested two terms in the original full MoE. **Without the tangent plane**, each expert predicts only its learned residual. The residual still receives the anchor normal, local coordinates and expert embedding. **Without the distance penalty**, the gate learns its weights from query–key similarity and temperature alone. The local residual and the tangent plane both remain active. Each variant stores 13,731 parameters. The bandwidth parameter has no effect when the penalty is disabled. These are the two geometric ablations proposed in the [original project plan](https://github.com/halloji1/data_mining_MoE-SDF/blob/3fc97ccf68b343230d96e22c6861fc2474d2af45/README.md#L136-L143).
+
+The battery door mounts (`100028`, seeds 42 and 43) and gripper gear (`100077`, seed 42) give three paired comparisons. Within each comparison, all variants share 32 random anchors, the same initial parameter values, 20,000 training queries and 5,000 validation queries. Each ablated variant was trained for 100 epochs from initialization with the same L1 objective, Adam optimizer and cosine schedule used for the compact study. Each fit kept its best validation-MAE checkpoint. For the full controls, we reused the published checkpoints after checking their settings, anchors and validation MAE. All three variants were scored on the same 5,000 held-out queries per mesh and the same surface evaluation samples as the compact study. Reconstruction uses a 56³ grid and occupancy IoU a 32³ grid.
+
+| Mesh | Seed | Variant | MAE ↓ | RMSE ↓ | Chamfer L1 ↓ | Normal consistency ↑ | IoU ↑ |
+|---|---:|---|---:|---:|---:|---:|---:|
+| 100028 | 42 | Full MoE | 0.00582 | 0.00921 | 0.03573 | 0.7320 | 0.815 |
+| 100028 | 42 | Without tangent plane | 0.00414 | 0.00804 | 0.03239 | 0.7336 | 0.801 |
+| 100028 | 42 | Without distance penalty | 0.00465 | 0.00817 | 0.03409 | 0.7393 | 0.821 |
+| 100028 | 43 | Full MoE | 0.00510 | 0.00877 | 0.03428 | 0.7361 | 0.812 |
+| 100028 | 43 | Without tangent plane | 0.00479 | 0.00911 | 0.03686 | 0.7216 | 0.786 |
+| 100028 | 43 | Without distance penalty | 0.00554 | 0.00930 | 0.03659 | 0.7150 | 0.800 |
+| 100077 | 42 | Full MoE | 0.00963 | 0.01756 | 0.06939 | 0.6437 | 0.779 |
+| 100077 | 42 | Without tangent plane | 0.00827 | 0.01538 | 0.06751 | 0.6133 | 0.797 |
+| 100077 | 42 | Without distance penalty | 0.00948 | 0.01852 | 0.07003 | 0.6253 | 0.781 |
+
+Removing the tangent-plane term lowered test MAE in all three pairs. On the mounts, the reconstructed volume overlapped the reference less at both seeds. On the gear, IoU increased from 0.779 to 0.797 while normal consistency fell from 0.6437 to 0.6133. A lower pointwise distance error therefore did not consistently improve the reconstructed surface.
+
+The distance penalty showed a seed-dependent effect on the mounts. Removing it improved all five metrics at seed 42 and worsened all five at seed 43. On the gear, removing it slightly improved MAE and IoU while worsening RMSE, Chamfer L1 and normal consistency. The two meshes and three matched pairs give limited evidence for choosing this term across shapes.
+
+[Full precision results](reports/geometry_ablation.csv) · [Checkpoints and per-run records](reports/artifacts/README.md)
+
+![Reference meshes and seed-42 geometry ablations](reports/figures/geometry_ablation.png)
+
+*Seed 42, same view and scale within each row. Reference geometry and source credits are given in the preceding Thingi10K figure.*
+
 ## Anchor-sampling ablation
 
 | Sampler | Test MAE ↓ | Test RMSE ↓ | Chamfer L1 ↓ | Grid IoU ↑ |
@@ -144,12 +172,12 @@ Across these expert counts, cached linear queries took 0.42–0.50 ms on this CP
 
 ## Limitations and next work
 
-- The real-mesh studies cover three accepted Thingi10K meshes, including two clean solids and one with 439 reported self-intersections. All experiments fit each mesh separately. ShapeNetCore and the remainder of Thingi10K fall outside this evaluation.
+- The real-mesh studies cover three accepted Thingi10K meshes, including two clean solids and one with 439 reported self-intersections. All experiments fit each mesh separately. For ShapeNetCore v2, unauthenticated requests for a category archive and the full v2 archive returned HTTP 401 (`GatedRepo`) on December 3, 2026. The signed-in browser session also showed the access request on both official repositories. Downloading the meshes requires approval from the distributor. All real-mesh scores in this report use Thingi10K. [ShapeNetCore access request](https://huggingface.co/datasets/ShapeNet/ShapeNetCore) · [Official archive](https://huggingface.co/datasets/ShapeNet/ShapeNetCore-archive)
 - Experiments fit one shape at a time and split query points from that same shape. They measure per-shape reconstruction, not generalization to unseen objects or categories.
 - The sphere sampling comparison uses one seed and ten epochs. The compact study repeats training on `100028` at two seeds. The other two meshes use one training seed each.
 - With a fixed random projection, the linear approximation produced MAE between 0.035 and 0.048 across the untrained expert budgets. The speedup at 2,048 experts applies to batches of 128 and depends on feature count, hardware, and reuse of the cache.
 - Surface distances use finite samples, normal consistency uses nearest sampled points, and volumetric IoU uses a coarse grid. None should be read as an exact continuous-surface metric.
-- All reported runs used a CPU. GPU memory and throughput, and separate ablations of the tangent-plane term and distance penalty, remain open.
+- All reported runs used a CPU. GPU memory and throughput were outside the scope of these runs.
 
 ## Reproduction
 
@@ -169,6 +197,8 @@ python reproduce_thingi_framework.py
 python download_thingi_samples.py --confirmation-only
 python optimize_thingi.py --scaffold-dir results/thingi10k_scaffold_aligned
 python plot_thingi_results.py
+python ablate_geometry.py --jobs 3
+python plot_thingi_results.py --ablation
 ```
 
 The CSV files alongside this report contain the full metrics for these runs: [`sphere_architecture.csv`](reports/sphere_architecture.csv), [`sphere_sampling.csv`](reports/sphere_sampling.csv), [`attention_scaling.csv`](reports/attention_scaling.csv), [`procedural_box.csv`](reports/procedural_box.csv), and [`thingi10k.csv`](reports/thingi10k.csv). The downloadable run archives contain the saved checkpoints, metrics, training histories and reconstructed meshes. Extraction and evaluation instructions accompany them. [Experiment archives](reports/artifacts/README.md)

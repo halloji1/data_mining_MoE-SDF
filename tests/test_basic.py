@@ -15,7 +15,7 @@ sys.path.insert(0, ROOT)
 from data import (compute_sdf, load_mesh, normalize_mesh, prepare_mesh_data,  # noqa: E402
                   prepare_sphere_data, sample_query_points, sample_surface, sphere_sdf)
 from metrics import reconstruct_mesh  # noqa: E402
-from models import LinearAttentionMoESDF, VanillaSDF  # noqa: E402
+from models import LinearAttentionMoESDF, MoESDF, VanillaSDF  # noqa: E402
 from pipeline import run_pipeline, train_model  # noqa: E402
 from sampling import random_sampling  # noqa: E402
 
@@ -88,6 +88,33 @@ def test_linear_prediction_reuses_cache_until_weights_change():
     assert torch.isfinite(after).all() and not torch.allclose(before, after)
     model.train()
     assert model._linear_cache is None
+
+
+def test_full_moe_geometry_ablations_remove_one_term_each():
+    anchors = torch.tensor([[0., 0., 0.], [1., 0., 0.]])
+    normals = torch.tensor([[0., 1., 0.], [1., 0., 0.]])
+    queries = torch.tensor([[0.1, 0.2, 0.], [0.8, -0.3, 0.]])
+    model = MoESDF(anchors, normals)
+    with torch.no_grad():
+        full = model(queries)
+        logits = model.attention_logits(queries)
+        local = queries[:, None] - anchors
+        planes = (local * normals).sum(-1)
+        weights = logits.softmax(dim=-1)
+
+        model.use_geometry = False
+        torch.testing.assert_close(model.attention_logits(queries), logits)
+        torch.testing.assert_close(full - model(queries), (weights * planes).sum(1, keepdim=True))
+
+        model.use_geometry = True
+        model.distance_modulation = False
+        learned_logits = logits + local.square().sum(-1) / (2 * model.sigma.square())
+        torch.testing.assert_close(model.attention_logits(queries), learned_logits)
+        # Retaining the tangent-plane term also matters when the distance penalty is off.
+        with_planes = model(queries)
+        model.use_geometry = False
+        torch.testing.assert_close(with_planes - model(queries),
+                                   (learned_logits.softmax(-1) * planes).sum(1, keepdim=True))
 
 
 def test_random_sampling_indices():

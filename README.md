@@ -139,6 +139,17 @@ The study selects the compact width on the validation split of mesh `100028`, th
 
 The reported CPU experiments used Python 3.11, PyTorch 2.0.1, NumPy 1.26.4, SciPy 1.16.3, scikit-image 0.20.0, trimesh 5.2.2, rtree 1.4.1 and Matplotlib 3.7.1.
 
+### Full MoE geometry ablations
+
+The full MoE, the MoE with the tangent-plane term removed and the MoE with the attention distance penalty removed are evaluated on the same two clean Thingi10K meshes. With the samples downloaded as above, run:
+
+```bash
+python ablate_geometry.py --jobs 3
+python plot_thingi_results.py --ablation
+```
+
+The runner uses matching control checkpoints if available and otherwise fits the controls. It writes the paired metrics and per-run records to `results/geometry_ablation/`. [Measured results](reports/geometry_ablation.csv) · [Reconstruction figure](reports/figures/geometry_ablation.png)
+
 ## Code map
 
 ```text
