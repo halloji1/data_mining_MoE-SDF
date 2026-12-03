@@ -1,0 +1,2 @@
+shape,model,sampler,epochs,num_experts,seed,test_mae,test_rmse,chamfer_l1,chamfer_l2,normal_consistency,volumetric_iou,reconstruction
+procedural_box,moe,fps,10,32,42,0.016438907012343407,0.03673563525080681,0.05836988204894629,0.002193033275090734,0.9541232363845205,0.9352505596693645,ok

@@ -15,7 +15,7 @@ sys.path.insert(0, ROOT)
 from data import (compute_sdf, load_mesh, normalize_mesh, prepare_mesh_data,  # noqa: E402
                   prepare_sphere_data, sample_query_points, sample_surface, sphere_sdf)
 from metrics import reconstruct_mesh  # noqa: E402
-from models import VanillaSDF  # noqa: E402
+from models import LinearAttentionMoESDF, VanillaSDF  # noqa: E402
 from pipeline import run_pipeline, train_model  # noqa: E402
 from sampling import random_sampling  # noqa: E402
 
@@ -70,6 +70,24 @@ def test_model_shapes_forward_backward():
     assert pred.shape == (17, 1)
     pred.sum().backward()
     assert all(p.grad is not None and torch.isfinite(p.grad).all() for p in model.parameters())
+
+
+def test_linear_prediction_reuses_cache_until_weights_change():
+    from metrics import predict_sdf
+
+    points = torch.eye(3)
+    model = LinearAttentionMoESDF(points, points, num_features=16).eval()
+    cache = model.prepare_cache()
+    before = predict_sdf(model, points, batch_size=2)
+    assert model._linear_cache is cache
+    state = model.state_dict()
+    state["anchor_points"] = points.roll(1, dims=0)
+    model.load_state_dict(state)
+    assert model._linear_cache is None
+    after = predict_sdf(model, points)
+    assert torch.isfinite(after).all() and not torch.allclose(before, after)
+    model.train()
+    assert model._linear_cache is None
 
 
 def test_random_sampling_indices():

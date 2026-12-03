@@ -25,7 +25,7 @@ import numpy as np
 import torch
 import trimesh
 
-STREAMS = {"surface": 0, "train": 1, "val": 2, "test": 3}
+STREAMS = {"surface": 0, "train": 1, "val": 2, "test": 3, "surface_eval": 4}
 
 
 def make_generator(seed, stream):
@@ -70,10 +70,18 @@ def prepare_sphere_data(config):
 
     surface_points, surface_normals = sample_sphere_surface(
         config.get("num_surface_points", 5000), radius, make_generator(seed, "surface"))
-    data = {"surface_points": surface_points, "surface_normals": surface_normals, "bounds": bounds}
+    eval_surface_points, eval_surface_normals = sample_sphere_surface(
+        config.get("num_eval_surface_points", 5000), radius, make_generator(seed, "surface_eval"))
+    data = {"surface_points": surface_points, "surface_normals": surface_normals,
+            "eval_surface_points": eval_surface_points,
+            "eval_surface_normals": eval_surface_normals,
+            "bounds": bounds, "metadata": {"dataset": "sphere", "radius": radius}}
     for split, default_size in [("train", 20000), ("val", 2000), ("test", 5000)]:
-        x, sdf = sample_sphere_queries(config.get(f"num_{split}_points", default_size), radius,
-                                       make_generator(seed, split), bounds=bounds)
+        x, sdf = sample_sphere_queries(
+            config.get(f"num_{split}_points", default_size), radius,
+            make_generator(seed, split),
+            near_surface_ratio=config.get("near_surface_ratio", 0.7),
+            noise_scales=config.get("noise_scales", (0.01, 0.05)), bounds=bounds)
         data[f"{split}_x"], data[f"{split}_sdf"] = x, sdf
     return data
 
@@ -181,7 +189,7 @@ def compute_sdf(mesh, query_points, batch_size=4096):
     return torch.tensor(np.concatenate(sdf), dtype=torch.float32).unsqueeze(-1)
 
 
-def prepare_mesh_data(mesh_path, config):
+def prepare_mesh_data(mesh_path, config, query_splits=("train", "val", "test")):
     """Per-shape dataset for one NPZ mesh, in the same dictionary format as prepare_sphere_data."""
     mesh = load_mesh(mesh_path)                               # load + validate
     mesh, center, scale = normalize_mesh(mesh)                # all later steps use [-1, 1]^3 coordinates
@@ -189,13 +197,18 @@ def prepare_mesh_data(mesh_path, config):
 
     surface_points, surface_normals = sample_surface(
         mesh, config.get("num_surface_points", 4096), make_generator(seed, "surface"))
+    eval_surface_points, eval_surface_normals = sample_surface(
+        mesh, config.get("num_eval_surface_points", 5000), make_generator(seed, "surface_eval"))
     data = {"surface_points": surface_points, "surface_normals": surface_normals,
+            "eval_surface_points": eval_surface_points,
+            "eval_surface_normals": eval_surface_normals,
             "bounds": config.get("query_bound", 1.2)}
-    for split in ["train", "val", "test"]:
+    for split in query_splits:
         x = sample_query_points(mesh, config.get(f"num_{split}_points", 5000), config, make_generator(seed, split))
         data[f"{split}_x"] = x
         data[f"{split}_sdf"] = compute_sdf(mesh, x, config.get("sdf_batch_size", 4096))
     data["metadata"] = {
+        "dataset": "mesh",
         "mesh_path": mesh_path,
         "mesh_id": os.path.splitext(os.path.basename(mesh_path))[0],
         "center": center,

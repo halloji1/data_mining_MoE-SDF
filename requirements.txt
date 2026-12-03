@@ -1,9 +1,10 @@
+# NumPy 2 is not yet compatible with several wheels in the course environment.
+numpy>=1.25,<2.0
 torch>=2.0
-numpy
-pandas
-matplotlib
-scikit-image
-trimesh
-rtree          # spatial index used by trimesh.proximity.signed_distance
-scipy
-pytest
+scipy>=1.9
+scikit-image>=0.20
+matplotlib>=3.6
+trimesh>=3.23
+rtree>=1.4
+# Needed only to run the included lightweight test suite.
+pytest>=7
