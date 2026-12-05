@@ -1,0 +1,122 @@
+[
+  {
+    "mesh_id": "100028",
+    "init_seed": 42,
+    "model": "vanilla",
+    "width": 0,
+    "best_epoch": 100,
+    "val_mae": 0.004188882652670145,
+    "train_seconds": 16.047454750048928,
+    "directory": "100028-42-vanilla"
+  },
+  {
+    "mesh_id": "100028",
+    "init_seed": 42,
+    "model": "moe",
+    "width": 0,
+    "best_epoch": 99,
+    "val_mae": 0.005853998474776745,
+    "train_seconds": 118.88925412495155,
+    "directory": "100028-42-moe"
+  },
+  {
+    "mesh_id": "100028",
+    "init_seed": 42,
+    "model": "compact",
+    "width": 64,
+    "best_epoch": 94,
+    "val_mae": 0.0037462010513991117,
+    "train_seconds": 13.485995416995138,
+    "directory": "100028-42-compact64"
+  },
+  {
+    "mesh_id": "100028",
+    "init_seed": 43,
+    "model": "vanilla",
+    "width": 0,
+    "best_epoch": 99,
+    "val_mae": 0.0033710128627717495,
+    "train_seconds": 16.12884887494147,
+    "directory": "100028-43-vanilla"
+  },
+  {
+    "mesh_id": "100028",
+    "init_seed": 43,
+    "model": "moe",
+    "width": 0,
+    "best_epoch": 99,
+    "val_mae": 0.005116982385516167,
+    "train_seconds": 118.0258631670149,
+    "directory": "100028-43-moe"
+  },
+  {
+    "mesh_id": "100028",
+    "init_seed": 43,
+    "model": "compact",
+    "width": 64,
+    "best_epoch": 99,
+    "val_mae": 0.004262365400791168,
+    "train_seconds": 13.4895153749967,
+    "directory": "100028-43-compact64"
+  },
+  {
+    "mesh_id": "100075",
+    "init_seed": 42,
+    "model": "vanilla",
+    "width": 0,
+    "best_epoch": 98,
+    "val_mae": 0.007932464592158794,
+    "train_seconds": 15.920077790971845,
+    "directory": "100075-42-vanilla"
+  },
+  {
+    "mesh_id": "100075",
+    "init_seed": 42,
+    "model": "moe",
+    "width": 0,
+    "best_epoch": 100,
+    "val_mae": 0.007959643378853798,
+    "train_seconds": 117.6771048749797,
+    "directory": "100075-42-moe"
+  },
+  {
+    "mesh_id": "100075",
+    "init_seed": 42,
+    "model": "compact",
+    "width": 64,
+    "best_epoch": 100,
+    "val_mae": 0.0071579995565116405,
+    "train_seconds": 12.879558750079013,
+    "directory": "100075-42-compact64"
+  },
+  {
+    "mesh_id": "100077",
+    "init_seed": 42,
+    "model": "vanilla",
+    "width": 0,
+    "best_epoch": 100,
+    "val_mae": 0.00876822229474783,
+    "train_seconds": 16.479271874995902,
+    "directory": "100077-42-vanilla"
+  },
+  {
+    "mesh_id": "100077",
+    "init_seed": 42,
+    "model": "moe",
+    "width": 0,
+    "best_epoch": 98,
+    "val_mae": 0.00946210976690054,
+    "train_seconds": 119.59954020893201,
+    "directory": "100077-42-moe"
+  },
+  {
+    "mesh_id": "100077",
+    "init_seed": 42,
+    "model": "compact",
+    "width": 64,
+    "best_epoch": 100,
+    "val_mae": 0.007694681640714407,
+    "train_seconds": 15.135114041040652,
+    "directory": "100077-42-compact64"
+  }
+]

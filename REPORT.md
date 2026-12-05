@@ -181,6 +181,8 @@ Across these expert counts, cached linear queries took 0.42–0.50 ms on this CP
 
 ## Reproduction
 
+The sample meshes are bundled with the repository. The published checkpoints and per-run measurements can be browsed or downloaded before starting a new run. [Input meshes](data/README.md) · [Experiment files](results/README.md)
+
 ```bash
 python experiments.py --suite architecture --epochs 30 --seed 42 \
   --attention-features 1024 --lr 0.0005 --output-dir results/final_sphere_study_v2
@@ -188,13 +190,10 @@ python experiments.py --suite sampling --epochs 10 --seed 42 \
   --attention-features 256 --lr 0.001 --output-dir results/final_sampling_study
 python benchmark_sphere_timing.py --checkpoint-dir results/final_sphere_study_v2 \
   --output-dir results/sphere_timing
-python demo_mesh.py
 python experiments.py data/test_cases/procedural_box.npz --model moe --sampler fps \
   --epochs 10 --seed 42 --attention-features 256 --lr 0.001 \
   --output-dir results/procedural_box
-python download_thingi_samples.py
 python reproduce_thingi_framework.py
-python download_thingi_samples.py --confirmation-only
 python optimize_thingi.py --scaffold-dir results/thingi10k_scaffold_aligned
 python plot_thingi_results.py
 python ablate_geometry.py --jobs 3

@@ -1,0 +1,2 @@
+model,sampler,output_dir,test_mae,test_rmse,num_parameters,num_experts,attention_cache_preprocess_ms,reconstruction,training_time_seconds,peak_training_memory_mb,inference_ms_median,inference_ms_std,num_queries,queries_per_second,chamfer_l1,chamfer_l2,normal_consistency,volumetric_iou
+linear,random,results/linear_256/linear_random,0.06470701843500137,0.21322093904018402,26402,32,0.2827080897986889,ok,7.610011167009361,,4.66849998338148,0.749727645433206,3000,642604.6933017327,0.026778092418811947,0.00043999881519292053,0.9983046819900614,0.9881710646041856

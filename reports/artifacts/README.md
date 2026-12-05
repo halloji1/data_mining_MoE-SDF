@@ -2,6 +2,8 @@
 
 [Reported runs](reported-runs.zip) contains the fitted models behind the report, including the compact width-selection trial. [Exploratory runs](exploratory-runs.zip) contains earlier experiments. The final comparison tables and figures used in the report are available in [reports](../) and [figures](../figures/).
 
+Browse the same files individually in the [published results directory](../../results/published/).
+
 | Archive | Files | Compressed bytes | Contents |
 |---|---:|---:|---|
 | Reported runs | 147 | 3,940,706 | 26 self-contained checkpoints, 26 configurations, 26 training histories and 25 reconstructed surfaces |
@@ -54,11 +56,9 @@ with torch.no_grad():
 PY
 ```
 
-To regenerate the real-mesh metrics, download the inputs from the pinned Thingi10K revision and evaluate the extracted weights. This writes new measurements into the extracted copy. The commands use the same geometry and query seeds as the report. Latency depends on the machine.
+To regenerate the real-mesh metrics, use the bundled inputs and evaluate the extracted weights. This writes new measurements into the extracted copy. The commands use the same geometry and query seeds as the report. Latency depends on the machine.
 
 ```bash
-python download_thingi_samples.py
-python download_thingi_samples.py --confirmation-only
 python optimize_thingi.py --stage evaluate \
     --output "$SDF_RUN_DIR/results/optimized_thingi" \
     --scaffold-dir "$SDF_RUN_DIR/results/thingi10k_scaffold_aligned"

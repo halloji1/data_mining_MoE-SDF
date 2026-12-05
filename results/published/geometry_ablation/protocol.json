@@ -1,0 +1,41 @@
+{
+  "groups": [
+    [
+      "100028",
+      42
+    ],
+    [
+      "100077",
+      42
+    ],
+    [
+      "100028",
+      43
+    ]
+  ],
+  "conditions": {
+    "full": [
+      true,
+      true
+    ],
+    "no-plane": [
+      false,
+      true
+    ],
+    "no-distance": [
+      true,
+      false
+    ]
+  },
+  "condition_flags": [
+    "tangent_prior",
+    "distance_modulation"
+  ],
+  "data_seed": 42,
+  "evaluation_seed": 120126,
+  "num_workers": 3,
+  "torch_threads_per_worker": 1,
+  "normal_input_in_residual": true,
+  "eval_surface_seed": 120127,
+  "predicted_surface_seed": 120128
+}

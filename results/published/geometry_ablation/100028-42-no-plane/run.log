@@ -1,0 +1,11 @@
+epoch    1  train SDF L1 0.35703  val MAE 0.25179  total 0.35703
+epoch   10  train SDF L1 0.00922  val MAE 0.00960  total 0.00922
+epoch   20  train SDF L1 0.00748  val MAE 0.01008  total 0.00748
+epoch   30  train SDF L1 0.00777  val MAE 0.00708  total 0.00777
+epoch   40  train SDF L1 0.00624  val MAE 0.00685  total 0.00624
+epoch   50  train SDF L1 0.00549  val MAE 0.00735  total 0.00549
+epoch   60  train SDF L1 0.00514  val MAE 0.00511  total 0.00514
+epoch   70  train SDF L1 0.00441  val MAE 0.00494  total 0.00441
+epoch   80  train SDF L1 0.00418  val MAE 0.00457  total 0.00418
+epoch   90  train SDF L1 0.00406  val MAE 0.00424  total 0.00406
+epoch  100  train SDF L1 0.00402  val MAE 0.00421  total 0.00402

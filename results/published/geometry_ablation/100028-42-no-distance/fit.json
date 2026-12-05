@@ -1,0 +1,12 @@
+{
+  "mesh_id": "100028",
+  "seed": 42,
+  "condition": "no-distance",
+  "tangent_prior": true,
+  "distance_modulation": false,
+  "directory": "100028-42-no-distance",
+  "best_epoch": 99,
+  "val_mae": 0.004682279657572508,
+  "train_seconds": 342.2039707499789,
+  "reused_from": ""
+}

@@ -5,12 +5,26 @@ __pycache__/
 .venv/
 venv/
 
-# Datasets and generated outputs
+# Track the published inputs and snapshots. Keep new datasets and runs local.
+*.pt
 data/*
 !data/.gitkeep
+!data/README.md
+!data/SHA256SUMS
+!data/test_cases/
+data/test_cases/*
+!data/test_cases/100026.npz
+!data/test_cases/100027.npz
+!data/test_cases/100028.npz
+!data/test_cases/100037.npz
+!data/test_cases/100075.npz
+!data/test_cases/100077.npz
+!data/test_cases/procedural_box.npz
 results/*
 !results/.gitkeep
-*.pt
+!results/README.md
+!results/published/
+!results/published/**/*.pt
 
 # OS
 .DS_Store

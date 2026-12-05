@@ -1,0 +1,18 @@
+{
+  "test_mae": 0.005100932903587818,
+  "test_rmse": 0.008766121231019497,
+  "num_parameters": 13731,
+  "num_experts": 32,
+  "attention_cache_preprocess_ms": null,
+  "reconstruction": "ok",
+  "training_time_seconds": 118.0258631670149,
+  "peak_training_memory_mb": null,
+  "inference_ms_median": 140.59908298077062,
+  "inference_ms_std": 23.34339987855514,
+  "num_queries": 5000,
+  "queries_per_second": 35562.10960980334,
+  "chamfer_l1": 0.0342833144928293,
+  "chamfer_l2": 0.0009804657073760803,
+  "normal_consistency": 0.7360583333316093,
+  "volumetric_iou": 0.8121212121212121
+}

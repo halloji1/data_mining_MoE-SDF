@@ -1,7 +1,7 @@
-"""Download the five README samples, or the independent Thingi10K confirmation mesh.
+"""Re-download the bundled Thingi10K examples from their pinned upstream revision.
 
-Raw mesh files stay in the git-ignored ``data/test_cases`` directory. Thingi10K
-models have individual licenses; see the dataset metadata before redistributing.
+By default this restores the five initial samples. Pass --confirmation-only for
+the independent confirmation mesh. See data/README.md for attribution.
 """
 
 import argparse

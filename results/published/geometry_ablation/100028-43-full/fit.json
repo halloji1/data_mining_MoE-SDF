@@ -1,0 +1,12 @@
+{
+  "mesh_id": "100028",
+  "seed": 43,
+  "condition": "full",
+  "tangent_prior": true,
+  "distance_modulation": true,
+  "directory": "100028-43-full",
+  "best_epoch": 99,
+  "val_mae": 0.005116982385516167,
+  "train_seconds": 118.0258631670149,
+  "reused_from": "100028-43-moe"
+}

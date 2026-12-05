@@ -1,0 +1,4 @@
+# Match the per-file checksums of the published experiment archives on every OS.
+results/published/** -text
+results/published/**/*.csv whitespace=trailing-space,space-before-tab,cr-at-eol
+data/test_cases/*.npz -text

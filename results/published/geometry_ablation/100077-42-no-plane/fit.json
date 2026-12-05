@@ -1,0 +1,12 @@
+{
+  "mesh_id": "100077",
+  "seed": 42,
+  "condition": "no-plane",
+  "tangent_prior": false,
+  "distance_modulation": true,
+  "directory": "100077-42-no-plane",
+  "best_epoch": 99,
+  "val_mae": 0.00832800567150116,
+  "train_seconds": 200.3047687500948,
+  "reused_from": ""
+}

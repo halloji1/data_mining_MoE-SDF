@@ -5,6 +5,8 @@
 
 This project compares a global SDF MLP with local geometry-aware experts. It includes reproducible data preparation, expert sampling, training losses, mesh reconstruction, geometric metrics, and exact-versus-approximate attention benchmarks. The final study covers an analytic sphere, a procedural box and three Thingi10K meshes. [Final report](REPORT.md) · [Metrics and figures](reports/) · [Downloadable experiment runs](reports/artifacts/README.md)
 
+小组交接从这里开始。[中文交接说明](HANDOFF.md) · [样本网格与来源](data/README.md) · [逐次实验结果与模型权重](results/README.md)
+
 ## Method
 
 For a query point `x`, each expert is anchored at a sampled surface point `p_j` with outward normal `n_j`. The MoE-SDF prediction is
@@ -70,10 +72,9 @@ Fit a model to one validated NPZ mesh containing `vertices` (`[V, 3]`, float) an
 python experiments.py data/test_cases/100028.npz --model moe --sampler fps --epochs 50
 ```
 
-To exercise the mesh pipeline without downloading an external dataset, generate a small, watertight procedural box and fit it:
+To fit the bundled watertight box, run:
 
 ```bash
-python demo_mesh.py
 python experiments.py data/test_cases/procedural_box.npz --model moe --sampler fps --epochs 10
 ```
 
@@ -108,15 +109,16 @@ Grid-based IoU and mesh metrics are estimates whose values depend on grid resolu
 
 `data.py` provides an analytic sphere and a validated single-mesh NPZ path. Each shape is normalized to fit `[-1, 1]^3`; near-surface and uniform queries are split into independent seeded train, validation, and test streams. Test queries are separate from training queries. Surface samples used for metrics are also drawn from a separate stream.
 
-Raw datasets are intentionally excluded from Git. ShapeNetCore access is gated by its dataset terms; Thingi10K meshes can be converted to the documented NPZ format. Signed-distance labels for mesh experiments require closed, consistently wound meshes with positive volume. Invalid meshes are rejected instead of silently repaired. The current code performs **per-shape fitting**: its query split measures interpolation on one known shape, not generalization to unseen objects or categories.
+The repository includes the six Thingi10K NPZ files used for screening and fitting and the generated procedural box. A fresh clone can run all reported studies using these files and the analytic sphere. Mesh experiments require closed, consistently wound meshes with positive volume. The code fits each mesh separately and evaluates held-out queries on that shape. ShapeNetCore requires separate access approval and has no reported runs. [Inputs, credits and checksums](data/README.md)
 
-Download the five small Thingi10K sample NPZ files referenced by this project (IDs `100026`, `100027`, `100028`, `100037`, `100075`) with:
+To restore the six Thingi10K files from the pinned upstream revision, run both commands:
 
 ```bash
 python download_thingi_samples.py
+python download_thingi_samples.py --confirmation-only
 ```
 
-The files are placed in the git-ignored `data/test_cases/` directory. Of these samples, `100028` and `100075` pass the current loader checks; `100075` has self-intersections according to the [official geometry metadata](https://huggingface.co/datasets/Thingi10K/Thingi10K/resolve/main/metadata/geometry_data.csv), so its signed-distance metrics need caution. Check the [official per-model license metadata](https://huggingface.co/datasets/Thingi10K/Thingi10K/resolve/main/metadata/input_summary.csv) before redistributing any mesh. The sphere experiment is self-contained and gives analytical ground truth. ShapeNetCore remains gated and is not included in the current results.
+The first command restores the five initial samples to `data/test_cases/`. Of those, `100028` and `100075` pass the loader checks. The second command restores the independently selected gear, `100077`. The official metadata records 439 self-intersections for `100075`, which make its signed-distance metrics uncertain. [Geometry records](https://huggingface.co/datasets/Thingi10K/Thingi10K/blob/2d5d3b2f3cd3711028ad75b12788c13b25559ec6/metadata/geometry_data.csv)
 
 Reproduce the Vanilla-vs-MoE comparison on the two accepted sample meshes using the original scaffold's 100-epoch defaults (20,000 / 5,000 / 5,000 query points, L1 loss, and random anchors):
 
@@ -129,8 +131,6 @@ python reproduce_thingi_framework.py
 The compact variant runs a shared MLP once per point and blends learned features from nearby surface anchors. To fit a single mesh, pass `--model compact` to `experiments.py`. To reproduce the reported comparison, run these commands from the project root after installing the dependencies.
 
 ```bash
-python download_thingi_samples.py
-python download_thingi_samples.py --confirmation-only
 python optimize_thingi.py
 python plot_thingi_results.py
 ```
@@ -141,10 +141,10 @@ The reported CPU experiments used Python 3.11, PyTorch 2.0.1, NumPy 1.26.4, SciP
 
 ### Full MoE geometry ablations
 
-The full MoE, the MoE with the tangent-plane term removed and the MoE with the attention distance penalty removed are evaluated on the same two clean Thingi10K meshes. With the samples downloaded as above, run:
+The full MoE, the MoE with the tangent-plane term removed and the MoE with the attention distance penalty removed are evaluated on the same two clean Thingi10K meshes. To reproduce the study using the bundled meshes and published full-model controls, run:
 
 ```bash
-python ablate_geometry.py --jobs 3
+python ablate_geometry.py --jobs 3 --reference results/published/optimized_thingi
 python plot_thingi_results.py --ablation
 ```
 
@@ -160,7 +160,7 @@ pipeline.py     Training, optional geometric losses, metrics, reconstruction, an
 metrics.py      SDF errors, surface distances, normal consistency, IoU, and timing
 experiments.py  Reproducible architecture and sampling suites
 demo_mesh.py    Generate a small watertight box for the NPZ mesh path
-download_thingi_samples.py  Download the five README-listed Thingi10K sample NPZ files
+download_thingi_samples.py  Restore the six bundled Thingi10K meshes from upstream
 reproduce_thingi_framework.py  Run the real-mesh comparison with the original scaffold defaults
 REPORT.md       Final report, findings, and dataset limitations
 ```
