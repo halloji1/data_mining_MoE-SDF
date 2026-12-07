@@ -5,8 +5,6 @@
 
 This project compares a global SDF MLP with local geometry-aware experts. It includes reproducible data preparation, expert sampling, training losses, mesh reconstruction, geometric metrics, and exact-versus-approximate attention benchmarks. The final study covers an analytic sphere, a procedural box, three Thingi10K meshes, and five ShapeNetCore references. [Final report](REPORT.md) · [Metrics and figures](reports/) · [Downloadable experiment runs](reports/artifacts/README.md)
 
-小组交接从这里开始。[中文交接说明](HANDOFF.md) · [样本网格与来源](data/README.md) · [逐次实验结果与模型权重](results/README.md)
-
 ## Method
 
 For a query point `x`, each expert is anchored at a sampled surface point `p_j` with outward normal `n_j`. The MoE-SDF prediction is
