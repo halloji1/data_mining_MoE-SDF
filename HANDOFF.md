@@ -33,14 +33,8 @@ python ablate_geometry.py --reference results/published/optimized_thingi --outpu
 - 去掉切平面项后，三个配对实验的 MAE 都下降，支架上的 IoU 在两个种子下都下降，齿轮上的 IoU 上升。去掉注意力距离惩罚后，支架在两个种子下的五项指标变化方向相反。[消融表和重建图](REPORT.md#geometry-ablations-on-real-meshes)
 - 所有真实网格实验都是逐个形状拟合，在同一形状上留出查询点测试。`100075` 有 439 处已知自交，只作探索性参考。性能数字来自 CPU；按小组安排，本次没有开展 GPU 性能测试。
 
-## ShapeNetCore 接手事项
+## ShapeNetCore 实验
 
-12 月 3 日核对时，已登录的账号仍需向发布方申请访问。截至本次交接，报告中没有 ShapeNetCore 的训练结果。已经获批的组员可以用自己的账号从官方页面获取样本。[ShapeNetCore](https://huggingface.co/datasets/ShapeNet/ShapeNetCore) · [官方归档](https://huggingface.co/datasets/ShapeNet/ShapeNetCore-archive)
+12 月 5 日完成了五个类别各一个形状的配对实验。Vanilla 和完整 MoE 各训练 100 轮。完整 MoE 的平均测试 SDF MAE 下降 5.7%，优势主要来自包围盒内均匀采样的那一半测试点。Vanilla 在原始评估中五个形状的 Chamfer L1 都更低，其中瓶子和灯的微小差距会随表面重新采样而改变。 [结果与分析](REPORT.md#shapenetcore-v2-sample-runs) · [逐项指标](reports/shapenet_metrics.csv)
 
-获批后，记录数据版本、类别和模型 ID，将选定网格转换为含 `vertices`（三列顶点坐标）和 `facets`（三列整数三角面索引）的 NPZ，以模型 ID 命名，放到本地 `data/shapenet/`。下列命令接受一个 NPZ 路径，在同一形状上复用原框架的 100 轮设置比较 Vanilla 和完整 MoE。把示例中的 `MODEL_ID` 替换为实际文件名。
-
-```bash
-python reproduce_thingi_framework.py data/shapenet/MODEL_ID.npz
-```
-
-加载器会检查封闭性、面朝向是否一致和体积是否为正。记录被拒绝的样本及原因。运行记录写入 `results/thingi10k_scaffold_aligned/` 下以模型 ID 命名的子目录。将新的配置和指标按 ShapeNetCore 单独汇入报告，原始网格按获批条款保存在本地。
+已获批的组员可按 README 用自己的类别 ZIP 重建参考网格并复跑。输入清单记录了类别、模型 ID、版本和校验值，转换后的网格及训练产物保存在本地。 [复跑命令](README.md#shapenetcore-v2-sample-runs) · [输入清单](reports/shapenet_inputs.csv)

@@ -1,7 +1,7 @@
 # Final Project Report: Geometry-Aware MoE-SDF
 
 **Course:** Data Mining — Fall 2026
-**Experiment dates:** November 30–December 3, 2026
+**Experiment dates:** November 30–December 5, 2026
 
 ## Abstract
 
@@ -25,7 +25,7 @@ The full MoE residual is a shared MLP over local coordinates, normal, and learne
 
 In the exact-attention implementation, the query and key vectors are L2-normalized before their dot product; the temperature remains learned. This constrains learned similarity to a bounded range while retaining the README's learned query/key, temperature, spatial bandwidth, and softmax-attention design.
 
-All runs minimize L1 SDF error. The sphere and procedural box runs also use Eikonal and surface-normal losses. The Thingi10K runs use L1 alone. Data splits use independent deterministic random streams. Queries are a mixture of near-surface points and uniform points in a bounding cube. SDF signs follow inside-negative, outside-positive.
+All runs minimize L1 SDF error. The sphere and procedural box runs also use Eikonal and surface-normal losses. The Thingi10K and ShapeNetCore runs use L1 alone. Data splits use independent deterministic random streams. Queries are a mixture of near-surface points and uniform points in a bounding cube. SDF signs follow inside-negative, outside-positive.
 
 ## Experimental setup
 
@@ -140,6 +140,32 @@ The distance penalty showed a seed-dependent effect on the mounts. Removing it i
 
 *Seed 42, same view and scale within each row. Reference geometry and source credits are given in the preceding Thingi10K figure.*
 
+## ShapeNetCore v2 sample runs
+
+We compared Vanilla SDF and the full MoE on five shapes, one from each available category. No raw OBJ passed the initial geometry and size screen across the five local archives. For each reported shape we started from the official 128³ solid voxel grid, block-averaged to 32³, padded with an empty border, and extracted the 0.25 occupancy isosurface. Every reference mesh was closed, consistently wound, positively oriented, and a single connected body. Its axis extents differed from the source OBJ by at most 10% of the OBJ's longest extent. An initial fragmented bowl was excluded before the final comparison. [Model IDs, source revision and SHA-256 hashes](reports/shapenet_inputs.csv) · [ShapeNetCore v2 dataset](https://huggingface.co/datasets/ShapeNet/ShapeNetCore) · [ShapeNet technical report](https://arxiv.org/abs/1512.03012)
+
+Both models used the scaffold's 100-epoch, L1-only settings with seed 42. Per mesh we used 20,000 training queries, 5,000 validation queries and 5,000 held-out queries. Half of each split comes from surface samples perturbed with Gaussian noise of standard deviation 0.02, and half is drawn uniformly from the bounding cube. We selected checkpoints by validation MAE. Marching Cubes extracts the zero level set at 56³, Chamfer L1 sums the mean nearest-point distance in each direction between two sets of 5,000 surface samples, and occupancy IoU compares mesh interiors on a 32³ grid.
+
+| Shape | Test MAE ↓ Vanilla / Full MoE | Chamfer L1 ↓ Vanilla / Full MoE | Grid IoU ↑ Vanilla / Full MoE |
+|---|---:|---:|---:|
+| Bottle | 0.00369 / **0.00332** | **0.02941** / 0.02950 | **0.962** / 0.961 |
+| Bowl | **0.00608** / 0.00645 | **0.04253** / 0.04347 | **0.878** / 0.865 |
+| Faucet | 0.00470 / **0.00438** | **0.02750** / 0.02812 | 0.932 / **0.939** |
+| Lamp | 0.00432 / **0.00395** | **0.03115** / 0.03117 | **0.994** / 0.989 |
+| Mug | 0.00441 / **0.00378** | **0.04175** / 0.04229 | 0.953 / **0.957** |
+
+The full MoE reduced mean test MAE from 0.00464 to 0.00438 (5.7%) and had the lower MAE on four of five shapes. Vanilla had the lower Chamfer L1 on all five in the original evaluation and higher occupancy IoU on three. [Full-precision metrics](reports/shapenet_metrics.csv)
+
+### Why distance MAE and reconstruction can rank the models differently
+
+MAE measures the magnitude error of signed-distance predictions across test queries. Reconstruction depends on where those predictions cross zero. For example, multiplying every SDF prediction by the same positive constant can change MAE while preserving signs and the zero surface. Chamfer responds to the positions of the reconstructed surface points. Grid IoU responds to which grid sites the reconstructed mesh encloses, so small surface shifts can leave IoU unchanged or flip occupancy at nearby sites.
+
+We reevaluated the saved checkpoints on the original test split and averaged each subset's MAE over the five shapes. On the uniform half of the test queries, MAE went from 0.00513 for Vanilla to 0.00436 for the full MoE. On the surface-perturbed half it went from 0.00414 to 0.00439. The overall advantage therefore came from the uniform half of the query mix. In the post-hoc band where the true SDF magnitude was at most 0.01 in normalized coordinates, MAE was 0.00383 for Vanilla and 0.00413 for the full MoE. For the bottle specifically, uniform-query MAE fell from 0.00420 to 0.00332 while the surface-perturbed MAE rose from 0.00318 to 0.00333. This helps explain how its overall field error improved while its reconstruction metrics were nearly tied.
+
+We also recomputed Chamfer L1 on ten new pairs of sampled point sets per shape, using seeds 43–52 and keeping the fitted meshes fixed. The full MoE scored lower in three of ten repeats for the bottle and four of ten for the lamp. The two small margins in the original table are sensitive to surface sampling. The bowl and mug favored Vanilla in all ten repeats, while the faucet favored it in nine. The faucet and mug had higher IoU for the full MoE in the original grid evaluation even with higher Chamfer L1, consistent with occupancy and boundary distances measuring different aspects of the surface.
+
+The results cover five voxel-derived references and one training seed. The protocol measures reconstruction and accuracy on held-out points from the same fitted shape.
+
 ## Anchor-sampling ablation
 
 | Sampler | Test MAE ↓ | Test RMSE ↓ | Chamfer L1 ↓ | Grid IoU ↑ |
@@ -172,7 +198,7 @@ Across these expert counts, cached linear queries took 0.42–0.50 ms on this CP
 
 ## Limitations and next work
 
-- The real-mesh studies cover three accepted Thingi10K meshes, including two clean solids and one with 439 reported self-intersections. All experiments fit each mesh separately. For ShapeNetCore v2, unauthenticated requests for a category archive and the full v2 archive returned HTTP 401 (`GatedRepo`) on December 3, 2026. The signed-in browser session also showed the access request on both official repositories. Downloading the meshes requires approval from the distributor. All real-mesh scores in this report use Thingi10K. [ShapeNetCore access request](https://huggingface.co/datasets/ShapeNet/ShapeNetCore) · [Official archive](https://huggingface.co/datasets/ShapeNet/ShapeNetCore-archive)
+- The Thingi10K studies cover three accepted meshes, including one with 439 reported self-intersections. The ShapeNetCore study covers five voxel-derived references. Pooling limits the detail of those reference surfaces. [ShapeNetCore access terms](https://huggingface.co/datasets/ShapeNet/ShapeNetCore)
 - Experiments fit one shape at a time and split query points from that same shape. They measure per-shape reconstruction, not generalization to unseen objects or categories.
 - The sphere sampling comparison uses one seed and ten epochs. The compact study repeats training on `100028` at two seeds. The other two meshes use one training seed each.
 - With a fixed random projection, the linear approximation produced MAE between 0.035 and 0.048 across the untrained expert budgets. The speedup at 2,048 experts applies to batches of 128 and depends on feature count, hardware, and reuse of the cache.
@@ -181,7 +207,7 @@ Across these expert counts, cached linear queries took 0.42–0.50 ms on this CP
 
 ## Reproduction
 
-The sample meshes are bundled with the repository. The published checkpoints and per-run measurements can be browsed or downloaded before starting a new run. [Input meshes](data/README.md) · [Experiment files](results/README.md)
+The Thingi10K and procedural sample meshes are bundled with the repository. Reproducing the ShapeNetCore runs requires approved access to the five category ZIPs. The published checkpoints and per-run measurements can be browsed or downloaded before starting a new run. [Input meshes](data/README.md) · [Experiment files](results/README.md)
 
 ```bash
 python experiments.py --suite architecture --epochs 30 --seed 42 \
@@ -199,5 +225,7 @@ python plot_thingi_results.py
 python ablate_geometry.py --jobs 3
 python plot_thingi_results.py --ablation
 ```
+
+To reproduce the ShapeNetCore fits, follow the [ShapeNetCore commands in the README](README.md#shapenetcore-v2-sample-runs).
 
 The CSV files alongside this report contain the full metrics for these runs: [`sphere_architecture.csv`](reports/sphere_architecture.csv), [`sphere_sampling.csv`](reports/sphere_sampling.csv), [`attention_scaling.csv`](reports/attention_scaling.csv), [`procedural_box.csv`](reports/procedural_box.csv), and [`thingi10k.csv`](reports/thingi10k.csv). The downloadable run archives contain the saved checkpoints, metrics, training histories and reconstructed meshes. Extraction and evaluation instructions accompany them. [Experiment archives](reports/artifacts/README.md)

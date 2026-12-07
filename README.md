@@ -3,7 +3,7 @@
 **Course:** Data Mining — Fall 2026
 **Project:** MoE-SDF for per-shape 3D reconstruction
 
-This project compares a global SDF MLP with local geometry-aware experts. It includes reproducible data preparation, expert sampling, training losses, mesh reconstruction, geometric metrics, and exact-versus-approximate attention benchmarks. The final study covers an analytic sphere, a procedural box and three Thingi10K meshes. [Final report](REPORT.md) · [Metrics and figures](reports/) · [Downloadable experiment runs](reports/artifacts/README.md)
+This project compares a global SDF MLP with local geometry-aware experts. It includes reproducible data preparation, expert sampling, training losses, mesh reconstruction, geometric metrics, and exact-versus-approximate attention benchmarks. The final study covers an analytic sphere, a procedural box, three Thingi10K meshes, and five ShapeNetCore references. [Final report](REPORT.md) · [Metrics and figures](reports/) · [Downloadable experiment runs](reports/artifacts/README.md)
 
 小组交接从这里开始。[中文交接说明](HANDOFF.md) · [样本网格与来源](data/README.md) · [逐次实验结果与模型权重](results/README.md)
 
@@ -109,7 +109,7 @@ Grid-based IoU and mesh metrics are estimates whose values depend on grid resolu
 
 `data.py` provides an analytic sphere and a validated single-mesh NPZ path. Each shape is normalized to fit `[-1, 1]^3`; near-surface and uniform queries are split into independent seeded train, validation, and test streams. Test queries are separate from training queries. Surface samples used for metrics are also drawn from a separate stream.
 
-The repository includes the six Thingi10K NPZ files used for screening and fitting and the generated procedural box. A fresh clone can run all reported studies using these files and the analytic sphere. Mesh experiments require closed, consistently wound meshes with positive volume. The code fits each mesh separately and evaluates held-out queries on that shape. ShapeNetCore requires separate access approval and has no reported runs. [Inputs, credits and checksums](data/README.md)
+The repository includes the six Thingi10K NPZ files used for screening and fitting and the generated procedural box. A fresh clone can run the Thingi10K and synthetic studies using these files and the analytic sphere. Mesh experiments require closed, consistently wound meshes with positive volume. The code fits each mesh separately and evaluates held-out queries on that shape. The ShapeNetCore study uses separate category archives available through the dataset's access process. [Inputs, credits and checksums](data/README.md)
 
 To restore the six Thingi10K files from the pinned upstream revision, run both commands:
 
@@ -125,6 +125,19 @@ Reproduce the Vanilla-vs-MoE comparison on the two accepted sample meshes using 
 ```bash
 python reproduce_thingi_framework.py
 ```
+
+### ShapeNetCore v2 sample runs
+
+Vanilla and full MoE were compared on five voxel-derived references using 100 epochs per shape and model. Full MoE reduced mean test SDF MAE by 5.7%, while Vanilla had lower Chamfer L1 in the original five paired evaluations. [Results and error analysis](REPORT.md#shapenetcore-v2-sample-runs) · [Metrics CSV](reports/shapenet_metrics.csv)
+
+With approved access to [ShapeNetCore v2](https://huggingface.co/datasets/ShapeNet/ShapeNetCore), obtain the five ZIP files in the [pinned input manifest](reports/shapenet_inputs.csv). Set `SHAPENET_ARCHIVE_DIR` to their local directory. Run the following from the project root with the Python dependencies installed.
+
+```bash
+python prepare_shapenet_samples.py "$SHAPENET_ARCHIVE_DIR"
+python reproduce_thingi_framework.py data/shapenet/solid_voxels/*.npz
+```
+
+The conversion checks the archive and solid voxel hashes and saves the closed meshes as local NPZ files. The scaffold writes checkpoints, metrics, and reconstructed meshes to `results/thingi10k_scaffold_aligned/`.
 
 ### Three-model optimization study
 
