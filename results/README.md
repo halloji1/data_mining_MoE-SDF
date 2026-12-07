@@ -4,6 +4,7 @@
 
 | 实验 | 指标 | 运行记录 |
 |---|---|---|
+| ShapeNetCore 五个形状 | [10 次拟合的指标](../reports/shapenet_metrics.csv) | [分析与复跑](../REPORT.md#shapenetcore-v2-sample-runs) |
 | Thingi10K 三种架构对比 | [12 次拟合的测试误差、重建质量与耗时](published/optimized_thingi/metrics.csv) · [验证集选宽度](published/optimized_thingi/width_selection.csv) | [模型、训练曲线和预测网格](published/optimized_thingi/) |
 | 几何消融 | [9 组完整 MoE、移除切平面项或移除距离惩罚的比较](published/geometry_ablation/metrics.csv) | [实验协议、训练日志和检查点](published/geometry_ablation/) |
 | 原框架的 Thingi10K 基准 | [原测试点](../reports/thingi10k.csv) · [同一批新测试点上的复评](published/optimized_thingi/scaffold_fresh.csv) | [100 轮训练记录](published/thingi10k_scaffold_aligned/) |
